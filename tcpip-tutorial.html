@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCP/IP演習 チュートリアル</title>
+<meta name="claude:search" content="TCP/IP の4つの層を体験するグループ演習のチュートリアル画面。班の色のボタンを押すと、その班の色と送り先に合わせて、パケットを左隣りの班へ1つ送り、右隣りの班から受け取るまでを1段階ずつ大きな文字で案内する。教室のつなぎ方の図で、今パケットがどこにあるかを示す。電子黒板で使う手順書・ステップガイド。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f6f7;--ink:#13232b;--sub:#4c5b63;--line:#c9d3d8;--card:#fff;--team:#1E63C4;--teamInk:#fff;--teamSoft:#e6eefb}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a20;--ink:#eef3f5;--sub:#a9b7be;--line:#33444d;--card:#16252d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.6 "BIZ UDPGothic","BIZ UDPゴシック","Hiragino Sans",sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--team);color:var(--teamInk);flex-wrap:wrap}
+header h1{font-size:28px;margin:0;line-height:1.2;flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.92);color:#13232b;font-weight:700}
+.chip[hidden]{display:none}
+.chip i{width:22px;height:22px;border-radius:50%;display:inline-block;border:2px solid #13232b}
+.hbtn{background:rgba(255,255,255,.18);color:inherit;border:2px solid currentColor;border-radius:10px;padding:6px 14px;min-height:44px}
+</style>
+<header>
+  <h1>TCP/IP演習　チュートリアル</h1>
+  <span class="chip" id="teamChip" hidden><i id="teamDot"></i><span id="teamName"></span></span>
+  <button class="hbtn" id="btnTeam" hidden>班を選び直す</button>
+  <button class="hbtn" id="btnSet">設定</button>
+</header>
+
+<style>
+#pick{max-width:1240px;margin:0 auto;padding:40px 24px}
+#pick h2{font-size:40px;line-height:1.2;margin:0 0 8px}
+#pick p{color:var(--sub);margin:0 0 28px}
+.teams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.tbtn{border:0;border-radius:20px;min-height:220px;font-size:44px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.tbtn small{font-size:22px;font-weight:400}
+.tbtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+@media(max-width:800px){.teams{grid-template-columns:repeat(2,minmax(0,1fr))}.tbtn{min-height:140px;font-size:32px}}
+</style>
+<section id="pick">
+  <h2>自分の班の色を押してください</h2>
+  <p>色画用紙の部品カードと同じ色です。押すと、その班用のチュートリアルが始まります。</p>
+  <div class="teams" id="teams"></div>
+</section>
+
+<style>
+#tut{display:none;max-width:1600px;margin:0 auto;padding:18px 24px 120px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stepcard{background:var(--card);border-radius:18px;padding:22px 26px;border:2px solid var(--line)}
+.tags{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tag{padding:4px 14px;border-radius:999px;font-size:18px;font-weight:700;border:2px solid var(--line)}
+.tag.ph{background:var(--team);color:var(--teamInk);border-color:var(--team)}
+.tag.ly{background:var(--teamSoft);color:#13232b;border-color:var(--team)}
+.stepcard h2{font-size:38px;line-height:1.2;margin:4px 0 14px}
+.role{display:flex;align-items:center;gap:14px;background:var(--teamSoft);color:#13232b;border-radius:14px;padding:10px 16px;margin-bottom:14px;font-size:24px;font-weight:700}
+.role b{background:var(--team);color:var(--teamInk);border-radius:10px;padding:2px 12px;font-size:18px}
+.uses{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.uses span{border:2px solid var(--line);border-radius:10px;padding:2px 12px;font-size:18px}
+ol.do{margin:0 0 14px;padding-left:1.6em;font-size:24px;line-height:1.55}
+ol.do li{margin:6px 0}
+ol.do strong{background:linear-gradient(transparent 60%,var(--teamSoft) 60%)}
+.box{border-radius:14px;padding:12px 16px;margin-top:10px;font-size:20px}
+.box h3{margin:0 0 4px;font-size:18px}
+.check{background:#fff6e0;color:#3d2a00;border:2px solid #f0b429}
+.point{background:#e9f4ef;color:#0d3b2a;border:2px solid #2e9e4f}
+.side{display:grid;gap:16px}
+.diagram{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px}
+.diagram svg{width:100%;height:auto;display:block}
+.cap{font-size:17px;color:var(--sub);margin:4px 8px 2px}
+table.roles{width:100%;border-collapse:collapse;font-size:19px}
+table.roles td,table.roles th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.roles th{font-size:16px;color:var(--sub)}
+.sticky{display:inline-grid;grid-template-columns:70px 1fr;width:330px;height:96px;border:2px solid #555;border-radius:4px;background:#fffdf5;color:#13232b;margin:6px 0;box-shadow:2px 3px 0 rgba(0,0,0,.15)}
+.sticky .c{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.sticky .w{display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.rec label{font-size:17px;color:var(--sub);display:grid;gap:4px}
+.rec input{font:inherit;font-size:24px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
+.big{font-size:44px;font-weight:700;letter-spacing:.06em}
+</style>
+<section id="tut">
+  <div class="wrap">
+    <div class="stepcard" id="card" aria-live="polite"></div>
+    <div class="side">
+      <div class="diagram"><div id="diag"></div><p class="cap" id="diagCap"></p></div>
+      <div class="stepcard" id="steplist" style="padding:14px 18px"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+nav.bar{position:fixed;left:0;right:0;bottom:0;display:none;align-items:center;gap:14px;padding:12px 24px;background:var(--card);border-top:3px solid var(--team)}
+nav.bar button{min-height:64px;border-radius:14px;font-size:26px;font-weight:700;padding:0 26px;border:2px solid var(--team)}
+#prev{background:var(--card);color:var(--ink)}
+#next{background:var(--team);color:var(--teamInk);margin-left:auto}
+.prog{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.prog span{flex:1;min-width:14px;height:10px;border-radius:6px;background:var(--line)}
+.prog span.on{background:var(--team)}
+#stepNo{font-size:20px;color:var(--sub);white-space:nowrap}
+.slist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;font-size:15px}
+.slist button{text-align:left;border:0;background:none;color:var(--ink);padding:2px 6px;border-radius:8px;min-height:32px;line-height:1.3}
+.slist button.cur{background:var(--team);color:var(--teamInk);font-weight:700}
+.slist h4{grid-column:1/-1;margin:4px 0 0;font-size:14px;color:var(--sub)}
+</style>
+<nav class="bar" id="bar">
+  <button id="prev">◀ 戻る</button>
+  <div class="prog" id="prog"></div>
+  <span id="stepNo"></span>
+  <button id="next">次へ ▶</button>
+</nav>
+
+<style>
+dialog{border:0;border-radius:18px;padding:24px 28px;max-width:640px;width:92vw;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 12px;font-size:28px}
+dialog label{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:20px}
+dialog input[type=radio]{width:24px;height:24px}
+dialog .ok{margin-top:16px;min-height:52px;border-radius:12px;border:0;background:var(--team);color:var(--teamInk);padding:0 24px;font-weight:700}
+</style>
+<dialog id="dlg">
+  <h2>設定（先生用）</h2>
+  <p style="margin:0 0 6px">「左隣り」の向き（乗り物カードのバスは 1-2-3-4-5-1 の輪）</p>
+  <label><input type="radio" name="dir" id="dirUp" value="1">番号が増える向き（1→2→3→4→5→1）</label>
+  <label><input type="radio" name="dir" id="dirDown" value="-1">番号が減る向き（1→5→4→3→2→1）</label>
+  <p style="font-size:17px;color:var(--sub)">5つの班の電子黒板で、同じ向きにそろえてください。</p>
+  <button class="ok" id="dlgOk">閉じる</button>
+</dialog>
+
+<script>
+{
+const TEAMS = [
+  { n: 1, name: "黄", key: "yellow", col: "#F6C324", ink: "#13232b", soft: "#fff4cc" },
+  { n: 2, name: "赤", key: "red", col: "#D93A3A", ink: "#ffffff", soft: "#fde3e3" },
+  { n: 3, name: "青", key: "blue", col: "#1E63C4", ink: "#ffffff", soft: "#e3ecfb" },
+  { n: 4, name: "緑", key: "green", col: "#2E9E4F", ink: "#ffffff", soft: "#e2f4e8" },
+  { n: 5, name: "橙", key: "orange", col: "#F08A24", ink: "#13232b", soft: "#fdecd9" },
+];
+const S = { team: null, step: 0, dir: 1 };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+S.dir = store.get("tcpip-dir") === "-1" ? -1 : 1;
+const $ = (id) => document.getElementById(id);
+const T = (n) => TEAMS.find((t) => t.n === n);
+const wrap = (n) => ((n - 1 + 5) % 5) + 1;
+
+function ctx() {
+  const me = T(S.team), L = T(wrap(S.team + S.dir)), R = T(wrap(S.team - S.dir));
+  const bus = (a, b) => (wrap(a + 1) === b ? `ISP${a}⇔ISP${b}` : `ISP${b}⇔ISP${a}`);
+  return { me, L, R, k: me.n, busL: bus(me.n, L.n), busR: bus(me.n, R.n), bike: `PC${me.n}⇔R${me.n}`, car: `R${me.n}⇔ISP${me.n}` };
+}
+const cname = (t) => `${t.name}（${t.n}班）`;
+
+// ステップ定義：pos はパケットの場所、link は動く区間、layer はPCの中の層
+function steps(c) {
+  const { me, L, R, k } = c;
+  return [
+    { ph: "準備", title: "今日の流れ", role: "全員", uses: [], pos: "O_PC", route: true,
+      html: `<ol class="do"><li>あなたの班は <strong>${cname(me)}</strong>。</li><li>パケットを1つ、<strong>左隣りの ${cname(L)}</strong> に送る。</li><li>同時に、<strong>右隣りの ${cname(R)}</strong> からパケットが1つ届く。</li><li>送る側は 第4層→第1層、受け取る側は 第1層→第4層 の順に進む。</li></ol>`,
+      point: "通り道：あなたの班のPC → ルータ → ISP → 左隣りのISP → ルータ → PC" },
+    { ph: "準備", title: "役割を決めよう", role: "全員", uses: [], pos: null,
+      html: `<table class="roles"><tr><th>役割</th><th>すること</th></tr>
+        <tr><td><b>アプリケーション層</b></td><td>言葉を決める・届いた言葉を読む（名票で宛先を調べる）</td></tr>
+        <tr><td><b>トランスポート層（送信）</b></td><td>カードに順番のクリップとENDクリップを付ける</td></tr>
+        <tr><td><b>トランスポート層（受信）</b></td><td>クリップの順に並べ、そろったか確かめる</td></tr>
+        <tr><td><b>インターネット層</b></td><td>ポチ袋に入れ、宛先と送信元の付箋を貼る／外す</td></tr>
+        <tr><td><b>ネットワークインターフェース層</b></td><td>バイクに乗せてルータへ渡す／受け取る</td></tr>
+        <tr><td><b>ルータ</b></td><td>バイクと普通車を乗せかえる</td></tr>
+        <tr><td><b>ISP</b></td><td>宛先の色を見て、どのバスに乗せるか決める</td></tr>
+        <tr><td><b>統括＆記述</b></td><td>全体を見て確認し、電子黒板に記録する</td></tr></table>`,
+      point: "8人そろわないときは、統括＆記述役をアプリケーション層役が兼ねるか、トランスポート層の送信と受信を1人で受け持つ。" },
+    { ph: "準備", title: "道具を配ろう", role: "全員", uses: [], pos: null,
+      html: `<table class="roles"><tr><th>役割</th><th>手元に置くもの</th></tr>
+        <tr><td>アプリケーション層</td><td>部品カード（${me.name}の色画用紙・56枚）、名票（DNS表）</td></tr>
+        <tr><td>トランスポート層（送信）</td><td>クリップ、ENDクリップ</td></tr>
+        <tr><td>インターネット層</td><td>ポチ袋、付箋（${me.name}）、ペン</td></tr>
+        <tr><td>ネットワークインターフェース層</td><td>バイク（${c.bike}）</td></tr>
+        <tr><td>ルータ</td><td>バイク（${c.bike}）、普通車（${c.car}）</td></tr>
+        <tr><td>ISP</td><td>普通車（${c.car}）、バス（${c.busL}）、バス（${c.busR}）</td></tr>
+        <tr><td>統括＆記述</td><td>電子黒板、タイマー</td></tr></table>`,
+      point: "乗り物は、その道の両はしの人が半分ずつ持つ。ISP役は教室の中央で輪になり、両隣りのISPとバスをやりとりする。" },
+
+    { ph: "送信", layer: 4, title: "送る言葉と宛先を決める", role: "アプリケーション層", uses: ["部品カード", "名票（DNS表）"], pos: "O_PC",
+      html: `<ol class="do"><li>送り先は <strong>左隣り＝${cname(L)}のアプリケーション層の人</strong>。</li><li>名票（DNS表）で、その人の <strong>出席番号</strong> を調べる。</li><li>部品カードから <strong>1枚</strong> 選ぶ（チュートリアルは1パケット）。</li><li>カードをトランスポート層（送信）へ、宛先「<strong>${L.name}－番号</strong>」をインターネット層へ伝える。</li></ol>`,
+      check: "統括＆記述役は、送るカードと宛先「" + L.name + "－番号」を記録する。",
+      point: "名前から番号を調べる ＝ DNS（ドメイン名からIPアドレスを調べる）。" },
+    { ph: "送信", layer: 3, title: "順番のクリップを付ける", role: "トランスポート層（送信）", uses: ["クリップ", "ENDクリップ"], pos: "O_PC",
+      html: `<ol class="do"><li>カードに <strong>順番のクリップ</strong> を付ける（1つ目なので クリップ1つ）。</li><li>最後のパケットなので <strong>ENDクリップ</strong> も付ける。</li><li>インターネット層へ渡す。</li></ol>`,
+      check: "本番で3〜4パケットのときは、2つ目にクリップ2つ、3つ目に3つ…。ENDクリップは最後の1枚だけ。",
+      point: "クリップ ＝ TCPヘッダ（順番と、最後の目印）。" },
+    { ph: "送信", layer: 2, title: "ポチ袋に入れて付箋を貼る", role: "インターネット層", uses: ["ポチ袋", `付箋（${me.name}）`, "ペン"], pos: "O_PC", sticky: true,
+      html: `<ol class="do"><li>カードを <strong>ポチ袋</strong> に入れる。</li><li>付箋（${me.name}）の <strong>色の部分</strong> に、送信元＝自分の班のアプリケーション層の人の出席番号を書く。</li><li>白い部分に、宛先「<strong>→${L.name}－番号</strong>」を大きく書く。</li><li>付箋をポチ袋に貼り、ネットワークインターフェース層へ渡す。</li></ol>`,
+      point: "ポチ袋＋付箋 ＝ IPパケット。付箋はIPヘッダ（付箋の色と番号＝送信元、白い部分＝宛先）。" },
+    { ph: "送信", layer: 1, title: "バイクに乗せてルータへ", role: "ネットワークインターフェース層", uses: [`バイク（${c.bike}）`], pos: "O_PC", link: ["O_PC", "O_R", "バイク"],
+      html: `<ol class="do"><li>バイクの <strong>前（宛先）が「R${k} ●」</strong> の面を上にする。</li><li>ポチ袋をバイクに差し込む。</li><li>ルータ役に手渡す。</li></ol>`,
+      check: "前（ヘッドライトの側）が R" + k + " になっているか。",
+      point: "乗り物 ＝ フレーム。前の名前 ＝ MACアドレス（となりの機器までの宛名）。" },
+    { ph: "送信", title: "ルータが普通車に乗せかえる", role: "ルータ", uses: [`バイク（${c.bike}）`, `普通車（${c.car}）`], pos: "O_R", link: ["O_R", "O_ISP", "普通車"],
+      html: `<ol class="do"><li>バイクの前が <strong>自分（R${k}）</strong> か確かめる。</li><li>ポチ袋を降ろす（バイクはその場に置く）。</li><li>付箋の <strong>白い部分の宛先の色</strong> を見る → ${L.name} はほかの班なので、ISPへ。</li><li>普通車を <strong>前が「ISP${k} ★」</strong> の面にして乗せかえ、ISP役に手渡す。</li></ol>`,
+      check: "付箋の色（送信元）ではなく、書かれた宛先の色を見る。",
+      point: "ルータは中身を開けず、IPヘッダの宛先だけを見て、外へ出すか中へ入れるかを決める。" },
+    { ph: "送信", title: "ISPがバスで左隣りへ", role: "ISP", uses: [`普通車（${c.car}）`, `バス（${c.busL}）`], pos: "O_ISP", link: ["O_ISP", "L_ISP", "バス"],
+      html: `<ol class="do"><li>普通車の前が <strong>自分（ISP${k}）</strong> か確かめる。</li><li>ポチ袋を降ろす（普通車はその場に置く）。</li><li>宛先の色 <strong>${L.name}</strong> は左隣り → ISP${L.n} へ。</li><li>バスを <strong>前が「ISP${L.n}（${L.name}）」</strong> の面にして乗せかえ、左隣りのISP役に手渡す。</li></ol>`,
+      check: "本番では宛先が2つ先のこともある。輪の右回りと左回りの、近いほうを選ぶ。",
+      point: "ISPは宛先を見て、次にどこへ渡すかを決める ＝ ルーティング。" },
+
+    { ph: "受信", title: "右隣りからバスが届く", role: "ISP", uses: [`バス（${c.busR}）`, `普通車（${c.car}）`], pos: "O_ISP", link: ["R_ISP", "O_ISP", "バス"], recv: true,
+      html: `<ol class="do"><li>右隣りの ISP${R.n}（${R.name}）からバスが届く。</li><li>バスの前が <strong>自分（ISP${k}）</strong> か確かめ、ポチ袋を降ろす。</li><li>宛先の色が <strong>自分の班（${me.name}）</strong> → 自分の班のルータへ。</li><li>普通車を <strong>前が「R${k} ●」</strong> の面にして乗せかえ、ルータ役に手渡す。</li></ol>`,
+      check: "届いたバスはその場に置く。逆向きに送るときは裏返して使う。",
+      point: "宛先の班のISPで、ISPどうしの道（バス）は終わり。" },
+    { ph: "受信", title: "ルータがバイクに乗せかえる", role: "ルータ", uses: [`普通車（${c.car}）`, `バイク（${c.bike}）`], pos: "O_R", link: ["O_R", "O_PC", "バイク"], recv: true,
+      html: `<ol class="do"><li>普通車の前が <strong>自分（R${k}）</strong> か確かめ、ポチ袋を降ろす。</li><li>宛先の色が <strong>自分の班（${me.name}）</strong> か確かめる。</li><li>バイクを <strong>前が「PC${k} ■」</strong> の面にして乗せかえ、ネットワークインターフェース層へ手渡す。</li></ol>`,
+      point: "ルータは、自分の班あてのパケットだけを班の中へ入れる。" },
+    { ph: "受信", layer: 1, title: "バイクから降ろす", role: "ネットワークインターフェース層", uses: [`バイク（${c.bike}）`], pos: "O_PC", recv: true,
+      html: `<ol class="do"><li>バイクの前が <strong>自分（PC${k}）</strong> か確かめる。違えばルータに戻す。</li><li>ポチ袋を降ろし、インターネット層へ渡す。</li></ol>`,
+      point: "フレームは、となりの機器まで。ここでフレーム（乗り物）の役目は終わり。" },
+    { ph: "受信", layer: 2, title: "宛先を確かめて付箋を外す", role: "インターネット層", uses: [], pos: "O_PC", recv: true,
+      html: `<ol class="do"><li>付箋の宛先の番号が <strong>自分の班のアプリケーション層の人</strong> か確かめる。</li><li>送信元（付箋の色と、色の部分の番号）を統括＆記述役に伝える。</li><li>付箋をはがし、ポチ袋からカードを出す。</li><li>クリップの付いたカードを、トランスポート層（受信）へ渡す。</li></ol>`,
+      point: "IPヘッダ（付箋）は、最後の宛先まで書きかえない。" },
+    { ph: "受信", layer: 3, title: "クリップの順に並べる", role: "トランスポート層（受信）", uses: [], pos: "O_PC", recv: true,
+      html: `<ol class="do"><li><strong>クリップの数</strong> の順に並べる（今回は1枚）。</li><li><strong>ENDクリップ</strong> の付いたカードまで、そろったか確かめる。</li><li>そろったらクリップを外し、順番どおりにアプリケーション層へ渡す。</li></ol>`,
+      check: "本番では届く順番がばらばら。ENDが来るまで待ち、全部そろってから並べる。",
+      point: "並べ直して、全部そろったか確かめるまでが、トランスポート層の仕事。" },
+    { ph: "受信", layer: 4, title: "言葉を読んで記録する", role: "アプリケーション層・統括＆記述", uses: ["電子黒板"], pos: "O_PC", recv: true, rec: true,
+      html: `<ol class="do"><li>アプリケーション層役は、カードを読んで言葉を伝える。</li><li>統括＆記述役は、下に記録する。</li><li>右隣り（${cname(R)}）の班に、送った言葉と合っているか確かめる。</li></ol>`,
+      point: "送った言葉と同じなら、TCP/IPで正しく届いた。" },
+
+    { ph: "まとめ", title: "道具と本物の対応", role: "全員", uses: [], pos: null, route: true,
+      html: `<table class="roles"><tr><th>演習の道具</th><th>本物では</th><th>層</th></tr>
+        <tr><td>部品カード（言葉）</td><td>データ</td><td>第4層</td></tr>
+        <tr><td>クリップ・ENDクリップ</td><td>TCPヘッダ（順番・最後の目印）</td><td>第3層</td></tr>
+        <tr><td>ポチ袋＋付箋</td><td>IPパケット（宛先・送信元のIPアドレス）</td><td>第2層</td></tr>
+        <tr><td>バイク・普通車・バス</td><td>フレーム（MACアドレス）</td><td>第1層</td></tr>
+        <tr><td>名票</td><td>DNS（名前→番号）</td><td>第4層</td></tr></table>`,
+      point: "本番では、言葉を3〜4枚のカードで作り、送り先も変わる。付箋は最後まで同じ、乗り物は区間ごとに乗りかえる。" },
+  ];
+}
+
+// ---- 図 ----
+function diagram(st, c) {
+  const W = 1000, H = 470;
+  const X = { L: 170, O: 500, R: 830 }, Y = { ISP: 70, R: 210, PC: 345 };
+  const grp = { L: c.L, O: c.me, R: c.R };
+  const P = (key) => { const [g, d] = key.split("_"); return [X[g], Y[d === "R" ? "R" : d]]; };
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="教室のつなぎ方とパケットの位置">`;
+  s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#13232b"/></marker></defs>`;
+  const ln = (a, b, w, col, dash) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="10 8"' : ""} stroke-linecap="round"/>`;
+  // ISPの輪（両はしは、さらに外へ続く）
+  s += ln([40, Y.ISP], [X.L, Y.ISP], 6, "#9aa7ad", true) + ln([X.R, Y.ISP], [960, Y.ISP], 6, "#9aa7ad", true);
+  s += ln([X.L, Y.ISP], [X.O, Y.ISP], 8, "#9aa7ad") + ln([X.O, Y.ISP], [X.R, Y.ISP], 8, "#9aa7ad");
+  for (const g of ["L", "O", "R"]) {
+    s += ln([X[g], Y.ISP], [X[g], Y.R], 6, "#9aa7ad") + ln([X[g], Y.R], [X[g], Y.PC - 70], 6, "#9aa7ad");
+  }
+  // 通り道
+  if (st.route) {
+    const r = [[X.O, Y.PC - 70], [X.O, Y.R], [X.O, Y.ISP], [X.L, Y.ISP], [X.L, Y.R], [X.L, Y.PC - 70]];
+    s += `<polyline points="${r.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${c.me.col}" stroke-width="12" stroke-linejoin="round" opacity=".55"/>`;
+  }
+  // 動く区間
+  if (st.link) {
+    const a = P(st.link[0]), b = P(st.link[1]);
+    const ay = st.link[0].endsWith("PC") ? Y.PC - 70 : a[1], by = st.link[1].endsWith("PC") ? Y.PC - 70 : b[1];
+    s += ln([a[0], ay], [b[0], by], 14, c.me.col);
+    const mx = (a[0] + b[0]) / 2, my = (ay + by) / 2;
+    s += `<line x1="${a[0] + (b[0] - a[0]) * 0.3}" y1="${ay + (by - ay) * 0.3}" x2="${a[0] + (b[0] - a[0]) * 0.7}" y2="${ay + (by - ay) * 0.7}" stroke="#13232b" stroke-width="5" marker-end="url(#ah)"/>`;
+    const lx = a[0] === b[0] ? mx + 22 : mx, lyy = a[0] === b[0] ? my : my + 40;
+    s += `<rect x="${lx - (a[0] === b[0] ? 0 : 46)}" y="${lyy - 18}" width="92" height="34" rx="8" fill="#fff" stroke="#13232b" stroke-width="2"/><text x="${lx + (a[0] === b[0] ? 46 : 0)}" y="${lyy + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="#13232b">${st.link[2]}</text>`;
+  }
+  // 機器
+  for (const g of ["L", "O", "R"]) {
+    const t = grp[g], x = X[g], hot = (d) => st.pos === `${g}_${d}`;
+    const sw = (d) => (hot(d) ? 7 : 3), sc = (d) => (hot(d) ? "#13232b" : "#55656c");
+    s += `<circle cx="${x}" cy="${Y.ISP}" r="42" fill="${t.col}" stroke="${sc("ISP")}" stroke-width="${sw("ISP")}"/><text x="${x}" y="${Y.ISP + 8}" text-anchor="middle" font-size="22" font-weight="700" fill="${t.ink}">ISP${t.n}</text>`;
+    s += `<rect x="${x - 50}" y="${Y.R - 28}" width="100" height="56" rx="28" fill="${t.col}" stroke="${sc("R")}" stroke-width="${sw("R")}"/><text x="${x}" y="${Y.R + 8}" text-anchor="middle" font-size="22" font-weight="700" fill="${t.ink}">R${t.n}</text>`;
+    const px = x - 80, py = Y.PC - 70;
+    s += `<rect x="${px}" y="${py}" width="160" height="150" rx="10" fill="#fff" stroke="${sc("PC")}" stroke-width="${sw("PC")}"/>`;
+    ["4 アプリ", "3 トランスポート", "2 インターネット", "1 ネットIF"].forEach((nm, i) => {
+      const on = hot("PC") && st.layer === 4 - i;
+      s += `<rect x="${px + 8}" y="${py + 8 + i * 34}" width="144" height="30" rx="5" fill="${on ? t.col : "#eef2f3"}" stroke="${on ? "#13232b" : "#c9d3d8"}" stroke-width="${on ? 3 : 1}"/><text x="${x}" y="${py + 29 + i * 34}" text-anchor="middle" font-size="18" font-weight="${on ? 700 : 400}" fill="${on ? t.ink : "#4c5b63"}">${nm}</text>`;
+    });
+    const lab = g === "O" ? `あなたの班　${t.name}` : g === "L" ? `左隣り　${t.name}` : `右隣り　${t.name}`;
+    s += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="21" font-weight="700" fill="#13232b">${lab}（${t.n}班）</text>`;
+  }
+  // パケット（ポチ袋）
+  if (st.pos) {
+    const [g, d] = st.pos.split("_");
+    let x = X[g] + 62, y = Y[d === "R" ? "R" : d] - 40;
+    if (d === "PC") { x = X[g] + 92; y = Y.PC - 70 + 8 + (4 - (st.layer || 4)) * 34 - 4; }
+    s += `<g transform="translate(${x},${y})"><rect width="44" height="34" rx="4" fill="#fffdf5" stroke="#13232b" stroke-width="3"/><path d="M0,0 L22,16 L44,0" fill="none" stroke="#13232b" stroke-width="3"/><rect x="26" y="20" width="16" height="12" fill="${(st.recv ? c.R : c.me).col}" stroke="#13232b" stroke-width="1.5"/></g>`;
+  }
+  return s + `</svg>`;
+}
+
+function render() {
+  const c = ctx(), list = steps(c), st = list[S.step];
+  document.documentElement.style.setProperty("--team", c.me.col);
+  document.documentElement.style.setProperty("--teamInk", c.me.ink);
+  document.documentElement.style.setProperty("--teamSoft", c.me.soft);
+  $("teamDot").style.background = c.me.col;
+  $("teamName").textContent = `${c.me.name}（${c.me.n}班）　送り先：左隣り ${c.L.name}`;
+  let h = `<div class="tags"><span class="tag ph">${st.ph}</span>${st.layer ? `<span class="tag ly">第${st.layer}層　${["", "ネットワークインターフェース層", "インターネット層", "トランスポート層", "アプリケーション層"][st.layer]}</span>` : ""}</div>`;
+  h += `<h2>${st.title}</h2>`;
+  h += `<div class="role"><b>担当</b>${st.role}</div>`;
+  if (st.uses.length) h += `<div class="uses">${st.uses.map((u) => `<span>${u}</span>`).join("")}</div>`;
+  h += st.html;
+  if (st.sticky) h += `<div class="sticky" aria-label="付箋の見本"><div class="c" style="background:${c.me.col};color:${c.me.ink}">12</div><div class="w">→${c.L.name}－40</div></div><div style="font-size:16px;color:var(--sub)">見本：送信元のアプリ役が12番、宛先のアプリ役が40番のとき（番号は例）</div>`;
+  if (st.rec) h += `<div class="rec"><label>送信元（色－番号）<input id="recFrom" placeholder="${c.R.name}－"></label><label>届いた言葉<input id="recWord" class="big" placeholder="ひろ"></label><label>かかった時間<input id="recTime" placeholder="1分30秒"></label></div>`;
+  if (st.check) h += `<div class="box check"><h3>確かめること</h3>${st.check}</div>`;
+  if (st.point) h += `<div class="box point"><h3>本物では</h3>${st.point}</div>`;
+  $("card").innerHTML = h;
+  if (st.rec) for (const id of ["recFrom", "recWord", "recTime"]) { const e = $(id); e.value = store.get("tcpip-" + id) || ""; e.addEventListener("input", () => store.set("tcpip-" + id, e.value)); }
+  $("diag").innerHTML = diagram(st, c);
+  $("diagCap").textContent = st.pos ? (st.recv ? `右隣り（${c.R.name}）から届いたパケットの位置` : "あなたの班が送るパケットの位置") : (st.route ? "色の太い線が、送るパケットの通り道" : "教室のつなぎ方");
+  // 一覧
+  let l = "", lastPh = "";
+  list.forEach((s2, i) => { if (s2.ph !== lastPh) { l += `<h4>${s2.ph}</h4>`; lastPh = s2.ph; } l += `<button data-i="${i}" class="${i === S.step ? "cur" : ""}">${i + 1}. ${s2.layer ? "第" + s2.layer + "層 " : ""}${s2.title}</button>`; });
+  $("steplist").innerHTML = `<div class="slist">${l}</div>`;
+  $("prog").innerHTML = list.map((_, i) => `<span class="${i <= S.step ? "on" : ""}"></span>`).join("");
+  $("stepNo").textContent = `${S.step + 1} / ${list.length}`;
+  $("prev").disabled = S.step === 0;
+  $("next").textContent = S.step === list.length - 1 ? "はじめから ↺" : "次へ ▶";
+  store.set("tcpip-step", String(S.step));
+  window.claude?.hot?.snapshot?.(() => ({ team: S.team, step: S.step }));
+}
+
+function show(view) {
+  $("pick").style.display = view === "pick" ? "block" : "none";
+  $("tut").style.display = view === "tut" ? "block" : "none";
+  $("bar").style.display = view === "tut" ? "flex" : "none";
+  $("teamChip").hidden = $("btnTeam").hidden = view !== "tut";
+  if (view === "pick") {
+    document.documentElement.style.setProperty("--team", "#13232b");
+    document.documentElement.style.setProperty("--teamInk", "#ffffff");
+  }
+}
+function choose(n) { S.team = n; S.step = 0; store.set("tcpip-team", String(n)); show("tut"); render(); scrollTo(0, 0); }
+function go(d) {
+  const n = steps(ctx()).length;
+  S.step = S.step + d >= n ? 0 : Math.max(0, S.step + d);
+  render(); scrollTo(0, 0);
+}
+
+$("teams").innerHTML = TEAMS.map((t) => `<button class="tbtn" data-n="${t.n}" style="background:${t.col};color:${t.ink}">${t.name}<small>${t.n}班</small></button>`).join("");
+$("teams").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (b) choose(+b.dataset.n); });
+$("steplist").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { S.step = +b.dataset.i; render(); } });
+$("prev").addEventListener("click", () => go(-1));
+$("next").addEventListener("click", () => go(1));
+$("btnTeam").addEventListener("click", () => show("pick"));
+$("btnSet").addEventListener("click", () => { (S.dir === 1 ? $("dirUp") : $("dirDown")).checked = true; $("dlg").showModal(); });
+$("dlgOk").addEventListener("click", () => $("dlg").close());
+for (const id of ["dirUp", "dirDown"]) $(id).addEventListener("change", (e) => { S.dir = +e.target.value; store.set("tcpip-dir", String(S.dir)); if (S.team) render(); });
+addEventListener("keydown", (e) => {
+  if (!S.team || $("pick").style.display !== "none" || e.target.tagName === "INPUT" || $("dlg").open) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(1); }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); }
+});
+
+const start = (d) => {
+  const t = +(d?.team || store.get("tcpip-team") || 0);
+  if (t >= 1 && t <= 5) { S.team = t; S.step = +(d?.step ?? store.get("tcpip-step") ?? 0) || 0; show("tut"); render(); }
+  else show("pick");
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
